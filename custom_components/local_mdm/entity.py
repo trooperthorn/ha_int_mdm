@@ -35,4 +35,4 @@ class LocalMdmEntity(CoordinatorEntity[LocalMdmCoordinator]):
             sw_version=coordinator.data.dpc_version,
         )
         if area := coordinator.config_entry.data.get(CONF_SUGGESTED_AREA):
-            self._attr_device_info["suggested_area"] = area
+            self._attr_device_info.suggested_area = area

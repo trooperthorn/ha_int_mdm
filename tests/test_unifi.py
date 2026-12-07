@@ -123,6 +123,28 @@ async def test_unifi_pick_does_not_create_an_area(hass, fake_client: FakeClient)
     assert ar.async_get(hass).async_get_area_by_name("Garage") is None
 
 
+async def test_suggested_area_is_set_as_a_device_info_attribute(
+    hass: HomeAssistant, config_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture
+) -> None:
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DEVICE_ID,
+        title="Kitchen-Tab",
+        data={**config_entry.data, CONF_SUGGESTED_AREA: "Kitchen"},
+        options=dict(config_entry.options),
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, DEVICE_ID), entry.entry_id)
+    assert device is not None
+    assert device.area_id == kitchen.id
+    # Dict-style DeviceInfo use is deprecated in 2026.12 and stops working in 2027.12.
+    assert "device infos are dataclasses" not in caplog.text
+
+
 async def test_unifi_pick_reports_a_bad_token(hass, fake_client: FakeClient):
     from .conftest import LocalMdmAuthError
 
