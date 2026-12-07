@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.const import CONF_HOST, CONF_PORT
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.local_mdm.api import (
     DeviceStatus,
@@ -27,16 +27,9 @@ from custom_components.local_mdm.const import (
 )
 from custom_components.local_mdm.policy import validate_policy
 
-pytest_plugins = "pytest_homeassistant_custom_component"
-
 DEVICE_ID = "tablet-kitchen"
 TOKEN = "pairing-token-123"
 WEBHOOK_ID = "a" * 64
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    yield
 
 
 def status_payload(**overrides: Any) -> dict[str, Any]:

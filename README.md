@@ -1,8 +1,11 @@
 # Local MDM for Home Assistant
 
 ![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_mdm?style=for-the-badge)
+![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.12.0-blue.svg?style=for-the-badge)
+
+<!-- ha-marketplace:exclude-start -->
 ![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)
-![Home Assistant](https://img.shields.io/badge/Home_Assistant-2026.9.0-blue.svg?style=for-the-badge)
+<!-- ha-marketplace:exclude-end -->
 
 A self-hosted Mobile Device Management pair for Android tablets: a Home
 Assistant custom integration is the control plane, and a custom Device Policy
@@ -66,14 +69,27 @@ adb shell dpm set-device-owner com.trooperthorn.localmdm/.MdmDeviceAdminReceiver
 
 ### Home Assistant
 
-1. Add this repository to HACS as a custom integration repository, or copy
-   `custom_components/local_mdm` into your config directory.
-2. Restart Home Assistant.
-3. Settings, Devices & services, Add integration, "Local MDM". With the
-   UniFi Network integration loaded, pick the tablet by its UniFi name
-   (`Room-Tab`, fixed IP; see docs/onboarding.md, "Address plan") and enter
-   only the token. Otherwise enter the
-   address, port, and token from the tablet.
+Local MDM needs Home Assistant 2026.12.0 or later.
+
+<!-- ha-marketplace:exclude-start -->
+Install it from the Marketplace, which is built into Home Assistant since
+2026.11 and replaces HACS:
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha_int_mdm&category=integration)
+
+The badge opens this repository in the Marketplace of your own Home
+Assistant. If the Marketplace does not know the repository yet, it offers to
+add it as a custom repository first, which needs a GitHub connection. Then
+install "Local MDM"; a first install loads without a restart.
+
+Or copy `custom_components/local_mdm` into your config directory and restart
+Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+Add each tablet under Settings, Devices & services, Add integration, "Local
+MDM". With the UniFi Network integration loaded, pick the tablet by its UniFi
+name (`Room-Tab`, fixed IP; see docs/onboarding.md, "Address plan") and enter
+only the token. Otherwise enter the address, port, and token from the tablet.
 
 The integration registers a local-only webhook and tells the tablet its URL.
 If your Home Assistant internal URL is not reachable from the tablet, set it

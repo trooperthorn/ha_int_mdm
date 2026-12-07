@@ -1,10 +1,16 @@
 {
   "domain": "local_mdm",
   "name": "Local MDM",
+  "categories": [
+    "computers_network"
+  ],
   "codeowners": [
     "@trooperthorn"
   ],
   "config_flow": true,
+  "connectivity": [
+    "network"
+  ],
   "dependencies": [
     "webhook"
   ],

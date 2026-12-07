@@ -1,5 +1,40 @@
 # Decisions
 
+## 2026-12-07: Marketplace categories and connectivity, HACS action without ignore
+
+The manifest lists `categories: ["computers_network"]` and
+`connectivity: ["network"]` (developer blog 2026-10-20 and 2026-12-03).
+Computers & network is where core files Fully Kiosk Browser, the nearest core
+integration that manages Android tablets; no subcategory fits a tablet fleet,
+so the category stands alone. The integration reaches its tablets only over the
+local network: HTTP to the DPC on port 8484, and the DPC's reports POSTed to the
+Home Assistant webhook. UniFi addresses come from the UniFi Network
+integration's entities, not from a connection of this integration's own, and
+nothing goes through a cloud. The HACS action now runs with no `ignore`: the
+catalog does not accept ignored checks, `license` is not among the checks the
+contributors docs let you skip (`marketplace/reference/validation.md`), and the
+GitHub API reports the repository's MIT license. `brand/icon.png` was already
+in place, so `brands` passes too. Rejected: `security_safety`, which covers
+cameras, locks and alarm systems rather than the tablets an alarm automation
+locks down, and `presence_location.phones_companion_apps`, which is about where
+phones are, not what they are allowed to do.
+
+## 2026-12-07: Minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
+
+The community `pytest-homeassistant-custom-component` harness stopped at
+0.13.375, which pins core 2026.10.4, so it cannot test a later core. Core now
+publishes its own harness, `pytest-homeassistant`, from
+`packages/pytest-homeassistant` with the same version number as core, and each
+release pins `homeassistant` to that version. The suite runs on
+`pytest-homeassistant` 2026.12.0, so core 2026.12.0 is the version the tests
+prove, and `hacs.json` follows the tested core as it did on 2026-10-08. The
+harness needs Python 3.14.2 or later, and CI fails unless the installed
+`homeassistant` equals the pin and Python is at least 3.14.2. Dependabot groups
+`homeassistant` and `pytest-homeassistant`, because a lone bump of either one
+cannot install. Rejected: keeping the community harness, which cannot load
+current core, and installing both packages, which the harness README forbids
+because they supply the same fixtures.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types flow, service and websocket schemas as probatio, so the
