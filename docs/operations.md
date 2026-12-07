@@ -3,14 +3,18 @@
 ## Test gate
 
 The Home Assistant harness imports `fcntl`, so the suite runs in WSL Ubuntu
-with Python 3.14, never on the Windows host:
+with Python 3.14.2 or later, never on the Windows host:
 
 ```bash
 wsl -e bash -lc 'cd /mnt/c/Users/<you>/repos/ha_int_mdm && ~/mdmvenv/bin/python -m pytest tests -q'
 ```
 
 Venv: `python3.14 -m venv ~/mdmvenv && ~/mdmvenv/bin/pip install -r requirements_test.txt`.
-The harness pin 0.13.364 installs core 2026.9.1; CI asserts that version.
+The harness is `pytest-homeassistant`, released from core with the same version
+number; its pin 2026.12.0 installs core 2026.12.0, and CI asserts that version
+and Python 3.14.2 or later. Build a fresh venv rather than upgrading one that
+still holds the frozen community `pytest-homeassistant-custom-component`: both
+supply the same fixtures and must never be installed together.
 The full gate is `ruff check`, `ruff format --check`, `mypy --python-version 3.14
 custom_components/local_mdm/`, `pytest tests`, and
 `python scripts/build_release_artifacts.py --validate-only`.

@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12-07: Minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
+
+The community `pytest-homeassistant-custom-component` harness stopped at
+0.13.375, which pins core 2026.10.4, so it cannot test a later core. Core now
+publishes its own harness, `pytest-homeassistant`, from
+`packages/pytest-homeassistant` with the same version number as core, and each
+release pins `homeassistant` to that version. The suite runs on
+`pytest-homeassistant` 2026.12.0, so core 2026.12.0 is the version the tests
+prove, and `hacs.json` follows the tested core as it did on 2026-10-08. The
+harness needs Python 3.14.2 or later, and CI fails unless the installed
+`homeassistant` equals the pin and Python is at least 3.14.2. Dependabot groups
+`homeassistant` and `pytest-homeassistant`, because a lone bump of either one
+cannot install. Rejected: keeping the community harness, which cannot load
+current core, and installing both packages, which the harness README forbids
+because they supply the same fixtures.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types flow, service and websocket schemas as probatio, so the
