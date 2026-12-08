@@ -21,9 +21,11 @@ protocol, security, and operations detail live in [docs/README.md](docs/README.m
 
 One device per tablet with:
 
-- Thirteen policy switches (kiosk mode, camera, screen capture, status bar, app
-  install and uninstall, USB file transfer, volume, safe boot, factory reset,
-  automatic OS updates, stay awake on power, Wi-Fi always on). The switch is the desired state.
+- Fifteen policy switches (kiosk mode, camera disabled, screen capture
+  disabled, status bar disabled, app installs blocked, app uninstalls blocked,
+  USB file transfer blocked, volume changes blocked, safe boot blocked, factory
+  reset blocked, automatic OS updates, stay awake on power, Wi-Fi always on,
+  accounts locked, adding users blocked). The switch is the desired state.
 - One "enforced" binary sensor per policy, on only when the tablet reports the
   policy applied. This is the round-trip proof the switch alone cannot give.
 - Status sensors: Device Owner, kiosk lock, enforcement problem, Wi-Fi,
