@@ -90,8 +90,9 @@ for `installed` or `failed` with its `message` attribute.
    key must be persisted before the first kiosk.
 3. Install the DPC and the Companion APK (`app-full-release.apk` from the
    release matching the version you want), then `dpm set-device-owner`.
-4. Optionally run `local_mdm.configure_wifi` from the Home Assistant UI so
-   the tablet knows the wall network; then open Companion once and sign in to Home Assistant as the tablet's
+4. Optionally, once the tablet is paired, store the wall network under its
+   Local MDM entry ("Add Wi-Fi network") and run `local_mdm.configure_wifi`
+   with that network from the Home Assistant UI so the tablet knows it; then open Companion once and sign in to Home Assistant as the tablet's
    non-admin user; set the console dashboard as its default.
 5. Pair the DPC with Home Assistant and apply the standing policy above.
 6. Reboot the tablet (the `Reboot` button) and confirm it comes back inside Companion with the

@@ -35,15 +35,40 @@ by someone with physical access, which is the intended floor.
 
 ## Wi-Fi provisioning
 
-`configure_wifi` hands a network to Android's configured-network store and
-returns. Neither the DPC nor Home Assistant keeps the password: it is not in
-the policy document, not in a config entry, and not in any entity attribute
-(the test suite asserts the last point). The user's own Wi-Fi settings stay
-unlocked, and a new network is added without dropping the current one, so a
-wrong password from the control plane leaves the tablet where it was. The
-DPC grants itself fine location and turns the device location toggle on, which
-Android requires before any app may read the connected SSID; that is the only
-reason it holds the permission.
+A Wi-Fi network is stored as a subentry of the tablet's config entry ("Add
+Wi-Fi network" on the entry's page): SSID, password, and whether it is
+hidden. Home Assistant keeps it in its config entry store,
+`.storage/core.config_entries`, the file that already holds the pairing
+token, so it is also in every Home Assistant backup. The form that changes a
+stored network never sends the password back to the browser, and the
+diagnostics download does not include subentries. `configure_wifi` names the
+stored network, so the action call carries only that name.
+
+Naming the network matters because Home Assistant core fires a `call_service` event
+with the caller's raw action data for every action call, before the
+integration's handler runs, and the recorder stores every event that its
+`exclude: event_types` list does not name. A password passed in the call
+would sit in the history database until the recorder purges it (after 10
+days by default) and in the trace of any automation or script that made the
+call. The test suite runs the recorder and asserts that the password of a
+stored network appears in no recorded row, state, or attribute.
+
+The action's `password` field still works until the Local MDM release for
+Home Assistant 2027.6.0, so existing automations keep running, but every
+call that passes it raises a Repairs issue saying the password was recorded.
+Until such a caller is moved to a stored network, a `recorder:` block with
+`exclude: event_types: [call_service]` keeps these calls out of the database,
+at the cost of every other action call's history too. An open network has no
+secret, so `ssid` with `hidden` remains for handing one over directly.
+
+On the tablet, `configure_wifi` hands the network to Android's
+configured-network store and returns; the DPC keeps no copy and the policy
+document never contains it. The user's own Wi-Fi settings stay unlocked, and
+a new network is added without dropping the current one, so a wrong password
+from the control plane leaves the tablet where it was. The DPC grants itself
+fine location and turns the device location toggle on, which Android requires
+before any app may read the connected SSID; that is the only reason it holds
+the permission.
 
 ## What this is not
 
@@ -60,5 +85,6 @@ reason it holds the permission.
 ## Secrets in this repository
 
 None. The pairing token exists only on the tablet and in the Home Assistant
-config entry (redacted in diagnostics). Release signing for the APK is the
-operator's own key.
+config entry (redacted in diagnostics). Stored Wi-Fi passwords exist only in
+Android's network store and in the entry's subentries, which diagnostics
+leave out. Release signing for the APK is the operator's own key.

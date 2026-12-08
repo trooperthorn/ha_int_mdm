@@ -4,6 +4,9 @@ With the UniFi Network integration loaded, every connected client named
 Room-Tab (docs/onboarding.md, "Address plan") is offered, so the address,
 the MAC, the entry title and the area come from UniFi and only the token
 shown on the tablet is typed. Manual entry stays available.
+
+Wi-Fi networks for the configure_wifi action are subentries of the tablet's
+entry, so their passwords never travel in an action call.
 """
 
 from __future__ import annotations
@@ -14,15 +17,19 @@ from typing import Any
 import probatio
 from homeassistant.components import webhook
 from homeassistant.config_entries import (
+    ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
+    ConfigSubentryFlow,
     OptionsFlowWithReload,
+    SubentryFlowResult,
 )
-from homeassistant.const import CONF_HOST, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -38,8 +45,10 @@ from homeassistant.helpers.selector import (
 from .api import LocalMdmAuthError, LocalMdmClient, LocalMdmConnectionError
 from .const import (
     CONF_DEVICE_ID,
+    CONF_HIDDEN,
     CONF_MAC,
     CONF_SCAN_INTERVAL,
+    CONF_SSID,
     CONF_SUGGESTED_AREA,
     CONF_TOKEN,
     CONF_WEBHOOK_ID,
@@ -48,6 +57,10 @@ from .const import (
     DOMAIN,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
+    SSID_MAX_LENGTH,
+    SUBENTRY_WIFI_NETWORK,
+    WIFI_PASSWORD_MAX_LENGTH,
+    WIFI_PASSWORD_MIN_LENGTH,
 )
 from .unifi import UnifiClient, async_mac_for_ip, async_tablet_candidates
 
@@ -77,6 +90,24 @@ OPTIONS_SCHEMA = probatio.Schema(
                 unit_of_measurement="s",
             )
         )
+    }
+)
+
+_PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+WIFI_NETWORK_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_SSID): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+        probatio.Optional(CONF_PASSWORD): _PASSWORD_SELECTOR,
+        probatio.Required(CONF_HIDDEN, default=False): BooleanSelector(),
+    }
+)
+
+# The SSID names the subentry, so changing it is adding another network.
+WIFI_RECONFIGURE_SCHEMA = probatio.Schema(
+    {
+        probatio.Optional(CONF_PASSWORD): _PASSWORD_SELECTOR,
+        probatio.Required(CONF_HIDDEN, default=False): BooleanSelector(),
     }
 )
 
@@ -260,6 +291,13 @@ class LocalMdmConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry: Any) -> LocalMdmOptionsFlow:
         return LocalMdmOptionsFlow()
 
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: ConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        return {SUBENTRY_WIFI_NETWORK: WifiNetworkSubentryFlow}
+
 
 class LocalMdmOptionsFlow(OptionsFlowWithReload):
     """Polling interval; the entry reloads on save."""
@@ -274,4 +312,77 @@ class LocalMdmOptionsFlow(OptionsFlowWithReload):
             data_schema=self.add_suggested_values_to_schema(
                 OPTIONS_SCHEMA, self.config_entry.options
             ),
+        )
+
+
+def _wifi_errors(ssid: str | None, password: str | None) -> dict[str, str]:
+    """The same limits the DPC enforces, so a bad value fails here, not on the tablet."""
+    errors: dict[str, str] = {}
+    if ssid is not None and not 1 <= len(ssid) <= SSID_MAX_LENGTH:
+        errors[CONF_SSID] = "invalid_ssid"
+    if password is not None and not (
+        WIFI_PASSWORD_MIN_LENGTH <= len(password) <= WIFI_PASSWORD_MAX_LENGTH
+    ):
+        errors[CONF_PASSWORD] = "invalid_password"
+    return errors
+
+
+class WifiNetworkSubentryFlow(ConfigSubentryFlow):
+    """Store a Wi-Fi network, password included, for the configure_wifi action.
+
+    The subentry lives in Home Assistant's config entry store next to the
+    pairing token. An action call that names it carries only the name, so the
+    password never reaches the call_service event the recorder keeps.
+    """
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            ssid = user_input[CONF_SSID]
+            # An empty password field means an open network.
+            password = user_input.get(CONF_PASSWORD) or None
+            errors = _wifi_errors(ssid, password)
+            if not errors:
+                if any(
+                    subentry.unique_id == ssid
+                    for subentry in self._get_entry().get_subentries_of_type(SUBENTRY_WIFI_NETWORK)
+                ):
+                    return self.async_abort(reason="already_configured")
+                data: dict[str, Any] = {CONF_SSID: ssid, CONF_HIDDEN: user_input[CONF_HIDDEN]}
+                if password is not None:
+                    data[CONF_PASSWORD] = password
+                return self.async_create_entry(title=ssid, data=data, unique_id=ssid)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(
+                WIFI_NETWORK_SCHEMA,
+                {key: value for key, value in (user_input or {}).items() if key != CONF_PASSWORD},
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Change the password or the hidden flag; an empty password keeps the stored one."""
+        entry = self._get_entry()
+        subentry = self._get_reconfigure_subentry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            password = user_input.get(CONF_PASSWORD) or None
+            errors = _wifi_errors(None, password)
+            if not errors:
+                data = {**subentry.data, CONF_HIDDEN: user_input[CONF_HIDDEN]}
+                if password is not None:
+                    data[CONF_PASSWORD] = password
+                return self.async_update_and_abort(entry, subentry, data=data)
+        # The stored password is never offered back as a suggested value, so
+        # it does not travel to the browser.
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                WIFI_RECONFIGURE_SCHEMA, {CONF_HIDDEN: subentry.data.get(CONF_HIDDEN, False)}
+            ),
+            errors=errors,
+            description_placeholders={"ssid": subentry.data[CONF_SSID]},
         )

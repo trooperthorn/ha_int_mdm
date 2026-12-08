@@ -64,6 +64,50 @@
       }
     }
   },
+  "config_subentries": {
+    "wifi_network": {
+      "entry_type": "Wi-Fi network",
+      "initiate_flow": {
+        "user": "Add Wi-Fi network",
+        "reconfigure": "Change Wi-Fi network"
+      },
+      "step": {
+        "user": {
+          "title": "Add a Wi-Fi network",
+          "description": "Store a network for this tablet. The configure_wifi action then hands it over by name, so the password is never part of an action call, which Home Assistant records in its history database.",
+          "data": {
+            "ssid": "Network name (SSID)",
+            "password": "Password",
+            "hidden": "Hidden network"
+          },
+          "data_description": {
+            "ssid": "1 to 32 characters. It is also the name the action uses for this network.",
+            "password": "WPA2 or WPA3 personal passphrase, 8 to 63 characters. Leave it empty for an open network.",
+            "hidden": "The network does not broadcast its SSID."
+          }
+        },
+        "reconfigure": {
+          "title": "Change the Wi-Fi network",
+          "description": "Change the stored password or the hidden flag of {ssid}. To use another SSID, add it as a new network.",
+          "data": {
+            "password": "New password",
+            "hidden": "Hidden network"
+          },
+          "data_description": {
+            "password": "Leave it empty to keep the stored password. The stored password is never shown.",
+            "hidden": "The network does not broadcast its SSID."
+          }
+        }
+      },
+      "error": {
+        "invalid_ssid": "The SSID must be 1 to 32 characters.",
+        "invalid_password": "The password must be 8 to 63 characters."
+      },
+      "abort": {
+        "already_configured": "This tablet already has a network with this SSID. Change that one instead."
+      }
+    }
+  },
   "entity": {
     "switch": {
       "kiosk_mode": {
@@ -263,6 +307,12 @@
       }
     }
   },
+  "issues": {
+    "deprecated_configure_wifi_password": {
+      "title": "Wi-Fi password passed to Local MDM's Configure Wi-Fi action",
+      "description": "An automation, script or manual call passed a password to the `local_mdm.configure_wifi` action. Home Assistant records every action call with its data, so that password is now in the history database until the recorder purges it, and in the trace of any automation or script that made the call.\n\nStore the network under the tablet's Local MDM entry (Add Wi-Fi network), call the action with `network` instead of `ssid` and `password`, and consider changing the Wi-Fi password. The `password` field will be removed."
+    }
+  },
   "services": {
     "install_package": {
       "name": "Install package",
@@ -284,23 +334,27 @@
     },
     "configure_wifi": {
       "name": "Configure Wi-Fi",
-      "description": "Hand a Wi-Fi network to the tablet. Android stores it; the DPC and Home Assistant keep no copy of the password. The tablet's own Wi-Fi settings stay unlocked.",
+      "description": "Hand a Wi-Fi network to the tablet. Name a network stored under the tablet's entry, or give the SSID of an open network. Android stores the network and the DPC keeps no copy; the tablet's own Wi-Fi settings stay unlocked.",
       "fields": {
         "device_id": {
           "name": "Tablet",
           "description": "The Local MDM tablet to configure."
         },
+        "network": {
+          "name": "Stored network",
+          "description": "The name of a Wi-Fi network stored under this tablet's Local MDM entry. Its password stays out of the action call."
+        },
         "ssid": {
-          "name": "Network name",
-          "description": "The SSID, 1 to 32 characters."
+          "name": "Open network SSID",
+          "description": "The SSID of a network to hand over directly, 1 to 32 characters. Use it for open networks; store a network that needs a password instead."
         },
         "password": {
-          "name": "Password",
-          "description": "WPA2 or WPA3 personal passphrase, 8 to 63 characters. Leave empty for an open network."
+          "name": "Password (deprecated)",
+          "description": "Deprecated: Home Assistant records the action call with this password in its history. Store the network and use the stored network field instead."
         },
         "hidden": {
           "name": "Hidden network",
-          "description": "The network does not broadcast its SSID."
+          "description": "With an SSID: the network does not broadcast its SSID. A stored network keeps its own setting."
         }
       }
     },
