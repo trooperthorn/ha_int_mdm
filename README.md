@@ -21,9 +21,11 @@ protocol, security, and operations detail live in [docs/README.md](docs/README.m
 
 One device per tablet with:
 
-- Thirteen policy switches (kiosk mode, camera, screen capture, status bar, app
-  install and uninstall, USB file transfer, volume, safe boot, factory reset,
-  automatic OS updates, stay awake on power, Wi-Fi always on). The switch is the desired state.
+- Fifteen policy switches (kiosk mode, camera disabled, screen capture
+  disabled, status bar disabled, app installs blocked, app uninstalls blocked,
+  USB file transfer blocked, volume changes blocked, safe boot blocked, factory
+  reset blocked, automatic OS updates, stay awake on power, Wi-Fi always on,
+  accounts locked, adding users blocked). The switch is the desired state.
 - One "enforced" binary sensor per policy, on only when the tablet reports the
   policy applied. This is the round-trip proof the switch alone cannot give.
 - Status sensors: Device Owner, kiosk lock, enforcement problem, Wi-Fi,
@@ -37,8 +39,12 @@ One device per tablet with:
 - Buttons: lock screen now, reboot, refresh. A text entity holds the kiosk package list.
 - Actions: `local_mdm.install_package` (silent APK install from a URL, for
   keeping the Companion app current from GitHub releases) and
-  `local_mdm.configure_wifi` (hand a network to the tablet; the password is
-  stored only by Android).
+  `local_mdm.configure_wifi` (hand a Wi-Fi network to the tablet by name).
+  Store the network first with "Add Wi-Fi network" on the tablet's entry: its
+  password is kept in Home Assistant's config entry store, like the pairing
+  token, and in Android's network store on the tablet, and never travels in
+  the action call, which Home Assistant records in its history. Passing the
+  password to the action is deprecated; see docs/security.md.
 
 The tablet pushes every change to a Home Assistant webhook immediately; polling
 (default 60 s) only catches a missed push.

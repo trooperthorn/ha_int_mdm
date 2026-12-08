@@ -22,9 +22,14 @@ configure_wifi:
       selector:
         device:
           integration: local_mdm
-    ssid:
-      required: true
+    network:
+      required: false
       example: "IoT-Tablets"
+      selector:
+        text:
+    ssid:
+      required: false
+      example: "Guest-Open"
       selector:
         text:
     password:
@@ -34,7 +39,6 @@ configure_wifi:
           type: password
     hidden:
       required: false
-      default: false
       selector:
         boolean:
 apply_policy:

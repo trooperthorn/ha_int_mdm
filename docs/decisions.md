@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12-07: Wi-Fi networks are subentries, and the action names one
+
+A review found that `configure_wifi` took the Wi-Fi password as action data.
+Core fires `call_service` with the raw data in `ServiceRegistry.async_call`
+before the handler runs, and the recorder queues every event that its
+`exclude: event_types` does not name, so the password was in the history
+database and in automation traces while docs/security.md and the README
+said Home Assistant kept no copy. Chosen: a `wifi_network` subentry of the
+tablet's entry per network (SSID, password, hidden), kept in the config entry
+store with the pairing token, and a `network` field on the action that names
+it by the subentry title. A network belongs to one tablet because the entry
+is the tablet: a fleet adds it once per tablet, and removing a tablet removes
+its networks. The inline `password` stays for the six months the developer
+docs set for user-facing deprecations, with a Repairs issue on each use;
+`ssid` and `hidden` stay for open networks, which carry no secret. Rejected:
+redacting the data (core gives an integration no hook before the event
+fires), an options flow (one form of options per entry, and
+`OptionsFlowWithReload` reloads the tablet on every save), one store shared
+by all tablets (no entry would own it), and only documenting a recorder
+exclude (it drops every action call from history and leaves traces as they
+were).
+
 ## 2026-12-07: Marketplace categories and connectivity, HACS action without ignore
 
 The manifest lists `categories: ["computers_network"]` and

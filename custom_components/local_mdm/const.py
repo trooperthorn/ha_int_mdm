@@ -17,6 +17,21 @@ CONF_MAC: Final = "mac"
 # Area name matching the Room part of the UniFi alias, applied once.
 CONF_SUGGESTED_AREA: Final = "suggested_area"
 
+# A Wi-Fi network is a subentry of the tablet's entry, so its password lives
+# in the config entry store and never in an action call, which core fires as
+# a call_service event that the recorder keeps (docs/security.md).
+SUBENTRY_WIFI_NETWORK: Final = "wifi_network"
+CONF_SSID: Final = "ssid"
+CONF_HIDDEN: Final = "hidden"
+SSID_MAX_LENGTH: Final = 32
+WIFI_PASSWORD_MIN_LENGTH: Final = 8
+WIFI_PASSWORD_MAX_LENGTH: Final = 63
+# The inline password field of configure_wifi is deprecated for six months
+# (the user-facing period in the developer docs); the Local MDM release for
+# this core removes it.
+ISSUE_DEPRECATED_WIFI_PASSWORD: Final = "deprecated_configure_wifi_password"
+WIFI_PASSWORD_BREAKS_IN: Final = "2027.6.0"
+
 DEFAULT_PORT: Final = 8484
 DEFAULT_SCAN_INTERVAL: Final = 60
 MIN_SCAN_INTERVAL: Final = 10
