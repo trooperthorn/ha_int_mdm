@@ -208,5 +208,5 @@ Paired through the config flow; `management_tier` owner.
 - MAC: `WifiInfo.getMacAddress` returned 02:00:00:00:00:00 on both the legacy
   and the transport-info path for the Device Owner on Android 16;
   `getWifiMacAddress` (factory) works. The UniFi tracker for the same IP
-  carries the randomised MAC in use (02:9e:10:35:de:56), which is what the
+  carries the randomised MAC in use (aa:bb:cc:dd:ee:02), which is what the
   integration now links on.

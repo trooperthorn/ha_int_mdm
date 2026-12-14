@@ -288,13 +288,13 @@ async def test_mac_from_unifi_tracker_links_device(
     hass.states.async_set(
         entry.entity_id,
         "home",
-        {"ip": setup_entry.data[CONF_HOST], "mac": "02:9E:10:35:DE:56", "source_type": "router"},
+        {"ip": setup_entry.data[CONF_HOST], "mac": "AA:BB:CC:DD:EE:02", "source_type": "router"},
     )
     await _post_webhook(hass, hass_client_no_auth, status_payload())
     device = dr.async_get(hass).async_get_device_by_identifier(
         ("local_mdm", DEVICE_ID), setup_entry.entry_id
     )
-    assert ("mac", "02:9e:10:35:de:56") in device.connections
+    assert ("mac", "aa:bb:cc:dd:ee:02") in device.connections
 
 
 async def test_os_and_app_version_entities(
