@@ -26,7 +26,7 @@ from custom_components.local_mdm.unifi import async_clients
 
 from .conftest import DEVICE_ID, TOKEN, FakeClient, LocalMdmConnectionError
 
-KITCHEN_MAC = "66:ec:07:4b:94:8a"
+KITCHEN_MAC = "aa:bb:cc:dd:ee:03"
 KITCHEN_IP = "192.168.30.97"
 
 
