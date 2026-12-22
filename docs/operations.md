@@ -71,11 +71,33 @@ conversation resolution, no force push, no deletion, zero required approvals.
 | `MdmService.PORT` | 8484 | Compile-time; change both sides together |
 | `HEARTBEAT_MS` | five minutes | Unsolicited report cadence from the tablet |
 
+## When a tablet's address changes
+
+Settings, Devices & services, Local MDM, the three-dot menu of the tablet's
+entry, **Reconfigure**. Enter the new address and leave the token empty. The
+new address is saved only when the device there accepts the token and reports
+this entry's device id, so a mistyped address changes nothing. The entry,
+its entities, the webhook and the policy on the tablet are kept.
+
+Fill in the token only when it was also regenerated on the tablet: the reauth
+prompt tries the stored address, so it cannot fix both at once.
+
+Do not remove the entry to change an address. Home Assistant holds the only
+copy of the token outside the tablet, and adding the tablet again needs that
+token. If kiosk mode or an allowlist hides the Local MDM app, the token cannot
+be read from the screen, and Home Assistant can no longer turn the policy off.
+
+When UniFi knows the tablet's MAC, the entry follows a new address by itself
+(docs/onboarding.md, section 5). That does not work when the tablet rejoined
+with another MAC, for example a randomized one. Reconfigure records the MAC
+UniFi reports at the new address, so later moves are followed again.
+
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | Setup says cannot connect | `curl -H "Authorization: Bearer <token>" http://<tablet>:8484/v1/status` from the Home Assistant host |
+| Tablet unreachable after its address changed | Reconfigure the entry with the new address; see "When a tablet's address changes" |
 | Entry loaded, `last_report` never updates | The webhook URL has not reached the tablet yet; it is resent on the tablet's next answer. If it persists, look at `adb logcat -s LocalMdm.Http LocalMdm.Webhook` |
 | Switch change refused with "current policy is unknown" | The tablet has not answered since Home Assistant started; nothing is sent until its applied policy has been read, so an offline start cannot turn its policies off |
 | No "Pick the tablet from UniFi Network" choice | The UniFi client is not named `Room-Tab`, is not connected (the UniFi tracker has no IP), or its MAC is already paired |

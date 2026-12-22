@@ -101,6 +101,10 @@ The integration registers a local-only webhook and tells the tablet its URL.
 If your Home Assistant internal URL is not reachable from the tablet, set it
 under Settings, System, Network before adding the tablet.
 
+If a tablet's address changes later, open its entry under Settings, Devices &
+services, Local MDM, and choose Reconfigure. Do not remove the entry or reset
+the tablet; see docs/operations.md, "When a tablet's address changes".
+
 ## The acceptance test
 
 Create an input boolean and this automation, then toggle the boolean and

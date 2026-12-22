@@ -38,11 +38,25 @@
         "data": {
           "token": "Pairing token"
         }
+      },
+      "reconfigure": {
+        "title": "Change the tablet's address",
+        "description": "Enter the current address of {name}. The tablet, its entities and its policy are kept.",
+        "data": {
+          "host": "Tablet address",
+          "port": "Port",
+          "token": "New pairing token"
+        },
+        "data_description": {
+          "host": "The address is shown in the Local MDM app, and in your router's client list.",
+          "token": "Leave it empty to keep the stored token. The stored token is never shown."
+        }
       }
     },
     "error": {
       "cannot_connect": "The tablet did not answer. Check the address, the port, and that the Local MDM app is running.",
-      "invalid_auth": "The tablet rejected the token."
+      "invalid_auth": "The tablet rejected the token.",
+      "different_tablet": "A different tablet answers at this address."
     },
     "abort": {
       "already_configured": "This tablet is already configured.",
