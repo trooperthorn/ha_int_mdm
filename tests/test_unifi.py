@@ -217,6 +217,23 @@ async def test_moved_tablet_is_followed_through_unifi(hass, setup_entry, fake_cl
     assert coordinator.client.host == "192.0.2.20"
 
 
+async def test_reconfigure_records_the_mac_at_the_new_address(
+    hass, setup_entry, fake_client: FakeClient
+):
+    """A tablet that rejoined with another MAC is followed by that MAC from now on."""
+    hass.config_entries.async_update_entry(
+        setup_entry, data={**setup_entry.data, CONF_MAC: "aa:bb:cc:dd:ee:99"}
+    )
+    add_unifi_client(hass, mac=KITCHEN_MAC, name="Kitchen-Tab", ip=KITCHEN_IP)
+    result = await setup_entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HOST: KITCHEN_IP, CONF_PORT: 8484}
+    )
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert setup_entry.data[CONF_MAC] == KITCHEN_MAC
+
+
 async def test_a_different_device_at_the_unifi_address_is_not_followed(
     hass, setup_entry, fake_client: FakeClient
 ):

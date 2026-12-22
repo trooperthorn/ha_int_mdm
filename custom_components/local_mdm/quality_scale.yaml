@@ -76,9 +76,7 @@ rules:
     status: todo
     comment: HomeAssistantError messages are literal English.
   icon-translations: done
-  reconfiguration-flow:
-    status: todo
-    comment: Host and port changes need a reconfigure step; today they need remove and re-add.
+  reconfiguration-flow: done
   repair-issues:
     status: todo
     comment: A repair issue for "DPC lost Device Owner" would be useful.

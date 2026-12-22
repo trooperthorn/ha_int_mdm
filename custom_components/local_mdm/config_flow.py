@@ -80,6 +80,18 @@ REAUTH_SCHEMA = probatio.Schema(
     {probatio.Required(CONF_TOKEN): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))}
 )
 
+RECONFIGURE_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_HOST): TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT)),
+        probatio.Required(CONF_PORT): NumberSelector(
+            NumberSelectorConfig(min=1, max=65535, mode=NumberSelectorMode.BOX)
+        ),
+        probatio.Optional(CONF_TOKEN): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.PASSWORD)
+        ),
+    }
+)
+
 OPTIONS_SCHEMA = probatio.Schema(
     {
         probatio.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): NumberSelector(
@@ -142,7 +154,7 @@ def _suggested_area(hass: HomeAssistant, room: str | None) -> str | None:
 
 
 class LocalMdmConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle the initial setup and reauthentication."""
+    """Handle the initial setup, reauthentication, and a changed address."""
 
     VERSION = 1
 
@@ -284,6 +296,44 @@ class LocalMdmConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=REAUTH_SCHEMA,
             errors=errors,
             description_placeholders={"host": entry.data[CONF_HOST]},
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change the address; an empty token keeps the stored one."""
+        errors: dict[str, str] = {}
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            host = user_input[CONF_HOST].strip()
+            port = int(user_input[CONF_PORT])
+            token = user_input.get(CONF_TOKEN, "").strip() or entry.data[CONF_TOKEN]
+            try:
+                device_id = await _probe(self.hass, host, port, token)
+            except LocalMdmAuthError:
+                errors["base"] = "invalid_auth"
+            except LocalMdmConnectionError:
+                errors["base"] = "cannot_connect"
+            else:
+                if device_id == entry.unique_id:
+                    updates: dict[str, Any] = {
+                        CONF_HOST: host,
+                        CONF_PORT: port,
+                        CONF_TOKEN: token,
+                    }
+                    if mac := async_mac_for_ip(self.hass, host):
+                        updates[CONF_MAC] = mac
+                    return self.async_update_reload_and_abort(entry, data_updates=updates)
+                errors[CONF_HOST] = "different_tablet"
+        # The stored token is never offered back, so it does not travel to the browser.
+        suggested = user_input or entry.data
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                RECONFIGURE_SCHEMA, {key: suggested[key] for key in (CONF_HOST, CONF_PORT)}
+            ),
+            errors=errors,
+            description_placeholders={"name": entry.title},
         )
 
     @staticmethod
