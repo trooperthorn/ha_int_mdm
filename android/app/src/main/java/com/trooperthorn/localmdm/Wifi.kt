@@ -56,6 +56,14 @@ class Wifi(private val context: Context) {
                 preSharedKey = "\"$password\""
                 setSecurityParams(WifiConfiguration.SECURITY_TYPE_PSK)
             }
+            // Join with the factory MAC so the UniFi fixed-IP reservation
+            // (docs/onboarding.md, "Address plan") keeps matching. Android
+            // otherwise gives the network a random MAC, and the user cannot
+            // change it on a network a Device Owner added. Public from
+            // Android 13; on 10-12 the tablet keeps the random default.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                macRandomizationSetting = WifiConfiguration.RANDOMIZATION_NONE
+            }
         }
         ensureEnabled()
         val networkId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

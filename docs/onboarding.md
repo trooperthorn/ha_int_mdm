@@ -96,7 +96,9 @@ address and the device is named and placed from the name.
    MAC address type) > **Use device MAC**, then reconnect. Android otherwise
    uses a random MAC per network and draws a new one after a reset, which
    leaves the reservation pointing at nothing (the Samsung and the Pixel
-   each showed up under two MACs before this plan).
+   each showed up under two MACs before this plan). On Android 13 and later,
+   a network handed over with `local_mdm.configure_wifi` already uses the
+   device MAC, and Settings will not let you change it.
 2. In UniFi Network, Client Devices > the tablet > Settings: set the name to
    `Room-Tab` and turn on Fixed IP. The provisioning scripts print the
    factory MAC and the MAC in use, to check you have the right client.
