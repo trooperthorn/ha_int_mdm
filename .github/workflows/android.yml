@@ -5,11 +5,20 @@ name: Android
 
 on:
   push:
+    branches:
+      - main
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels its outdated run. Every other run gets its
+# own group. The name is literal because github.workflow names the caller when
+# release.yml reuses a workflow.
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   assemble:
